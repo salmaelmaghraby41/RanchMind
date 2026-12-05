@@ -6,6 +6,9 @@ RanchMind digitizes daily farm operations: animal profiles, medical records, vac
 gestation/calving tracking (283 days for cows, 315 for buffaloes), daily milk yield,
 feed/medicine inventory, audit logs, and role-based access (Manager, Veterinarian, Worker).
 
+**Team guide (Arabic):** [`docs/team-guide.html`](docs/team-guide.html) explains every service,
+fix and deployment step in detail. Download it and open it in a browser.
+
 ## Structure
 
 | Folder | Stack |
