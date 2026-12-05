@@ -42,5 +42,17 @@ Every push to `main` deploys to production automatically; other branches get pre
 Setup:
 1. Import this GitHub repo in Vercel (Framework preset: **Other**, root directory: repo root).
 2. Add the environment variable `DATABASE_URL` pointing to a **cloud** MySQL database
-   (`localhost` is not reachable from Vercel).
+   (`localhost` is not reachable from Vercel). The Aiven *Service URI* can be pasted as-is;
+   the backend switches it to PyMySQL and connects over SSL.
 3. In Google Cloud Console → OAuth client → *Authorized JavaScript origins*, add the Vercel domain.
+
+### Moving local data to Aiven
+
+Add `CLOUD_DATABASE_URL=<Aiven Service URI>` to `ranchmind_backend/.env`, then:
+
+```powershell
+cd ranchmind_backend
+venv\Scripts\python.exe scripts\copy_to_cloud.py
+```
+
+It creates the tables in Aiven and copies every row (same IDs). It stops if the cloud tables already have data.
