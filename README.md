@@ -56,3 +56,15 @@ venv\Scripts\python.exe scripts\copy_to_cloud.py
 ```
 
 It creates the tables in Aiven and copies every row (same IDs). It stops if the cloud tables already have data.
+
+> The project currently uses **TiDB Cloud Starter** (free, MySQL-compatible) instead of Aiven,
+> because Aiven no longer offers a free MySQL plan. The same scripts work with any MySQL URL.
+
+### Test data
+
+```powershell
+venv\Scripts\python.exe scripts\seed_test_data.py --cloud   # or without --cloud for local
+```
+
+Adds cows/buffaloes, 14 days of milk records and ready-made cases for the smart alerts
+(milk drop > 20%, calving within a week, overdue vaccination, low/expiring stock).
