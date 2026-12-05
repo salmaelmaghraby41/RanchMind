@@ -1,0 +1,732 @@
+\<!DOCTYPE html>
+
+\<html lang="ar" dir="rtl">
+\<head>
+&#x20;   \<meta charset="UTF-8">
+&#x20;   \<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+```
+<title>RanchMind | نظام إدارة المزارع الذكية</title>
+
+<!-- =========================
+     الألوان
+========================== -->
+<style>
+    :root {
+        --bg-main: #f3f6f4;
+        --sidebar-bg: #1e293b;
+        --sidebar-text: #e2e8f0;
+        --primary: #16a34a;
+        --primary-hover: #15803d;
+        --card-bg: #ffffff;
+    }
+</style>
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                colors: {
+                    mainbg: "var(--bg-main)",
+                    sidebar: "var(--sidebar-bg)",
+                    sidebartext: "var(--sidebar-text)",
+                    brand: "var(--primary)",
+                    brandhover: "var(--primary-hover)",
+                    surface: "var(--card-bg)"
+                }
+            }
+        }
+    };
+</script>
+
+<!-- Fonts -->
+<link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap"
+    rel="stylesheet"
+>
+
+<!-- Font Awesome -->
+<link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+>
+
+<!-- Google Identity Services -->
+<script
+    src="https://accounts.google.com/gsi/client"
+    async
+    defer
+></script>
+
+<style>
+    body {
+        font-family: 'Cairo', sans-serif;
+        background-color: var(--bg-main);
+    }
+
+    .sidebar-active {
+        background-color: var(--primary);
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+
+    ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 10px;
+    }
+
+    .loading {
+        opacity: 0.6;
+        pointer-events: none;
+    }
+</style>
+```
+
+\</head>
+
+\<body class="text-slate-800 h-screen overflow-hidden">
+
+\<!-- =========================================================
+&#x20;    LOGIN SCREEN
+\========================================================= -->
+
+\<div
+&#x20;   id="login-screen"
+&#x20;   class="fixed inset-0 bg-mainbg z-40 flex items-center justify-center p-4"
+\>
+&#x20;   \<div
+&#x20;       class="bg-surface max-w-md w-full rounded-3xl shadow-2xl border border-slate-100 p-8 text-center space-y-6"
+&#x20;   \>
+
+```
+    <!-- Logo -->
+    <div class="flex flex-col items-center gap-3">
+
+        <img
+            src="image.png"
+            alt="RanchMind Logo"
+            class="w-20 h-20 rounded-full object-cover bg-white p-1 shadow-md border border-slate-100"
+        >
+
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-800">
+                RanchMind
+            </h1>
+
+            <p class="text-sm text-slate-500 mt-1">
+                نظام إدارة المزارع الذكية — تسجيل الدخول
+            </p>
+        </div>
+
+    </div>
+
+    <!-- Description -->
+    <div
+        class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-xs text-slate-600 leading-relaxed"
+    >
+        سجّل الدخول بحساب
+        <span class="font-bold text-slate-800">
+            Google
+        </span>
+        للوصول إلى لوحة التحكم وحفظ بياناتك تلقائياً في قاعدة البيانات.
+    </div>
+
+    <!-- Google Login -->
+    <div class="flex flex-col items-center justify-center gap-3 pt-1">
+
+        <div
+            id="google-btn-container"
+            class="flex justify-center min-h-[44px]"
+        ></div>
+
+        <p
+            id="login-status"
+            class="text-xs text-slate-500 hidden"
+        ></p>
+
+    </div>
+
+    <!-- Server Status -->
+    <div
+        class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500"
+    >
+
+        <span>
+            حالة السيرفر:
+        </span>
+
+        <span
+            id="login-server-status"
+            class="flex items-center gap-1.5 text-amber-600 font-bold"
+        >
+            <span
+                class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"
+            ></span>
+
+            جاري الفحص...
+        </span>
+
+    </div>
+
+</div>
+```
+
+\</div>
+
+\<!-- =========================================================
+&#x20;    APP SHELL
+\========================================================= -->
+
+\<div     id="app-shell"     class="hidden flex h-screen overflow-hidden" >
+
+```
+<!-- =========================
+     SIDEBAR
+========================== -->
+
+<aside
+    class="w-64 bg-sidebar text-sidebartext flex flex-col justify-between shadow-2xl z-20 shrink-0"
+>
+
+    <div>
+
+        <!-- Logo -->
+        <div
+            class="p-5 flex items-center gap-3 border-b border-black/15"
+        >
+
+            <img
+                src="image.png"
+                alt="RanchMind Logo"
+                class="w-12 h-12 rounded-full object-cover bg-white p-0.5 shadow-md shrink-0"
+            >
+
+            <div>
+
+                <h1
+                    class="text-xl font-extrabold text-white tracking-wide"
+                >
+                    RanchMind
+                </h1>
+
+                <p class="text-xs opacity-80">
+                    إدارة المزارع الذكية
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- Navigation -->
+        <nav
+            id="nav-menu"
+            class="p-4 space-y-1.5 overflow-y-auto max-h-[calc(100vh-160px)]"
+        >
+
+            <button
+                onclick="switchTab('dashboard')"
+                data-tab="dashboard"
+                class="nav-btn sidebar-active w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition hover:bg-black/15"
+            >
+                <i class="fa-solid fa-chart-pie w-5"></i>
+                لوحة التحكم
+            </button>
+
+
+            <button
+                onclick="switchTab('animals')"
+                data-tab="animals"
+                class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold hover:bg-black/15 transition"
+            >
+                <i class="fa-solid fa-cow w-5"></i>
+                القطيع والحيوانات
+            </button>
+
+
+            <button
+                onclick="switchTab('milk')"
+                data-tab="milk"
+                class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold hover:bg-black/15 transition"
+            >
+                <i class="fa-solid fa-bottle-droplet w-5"></i>
+                إنتاج الحليب
+            </button>
+
+
+            <button
+                onclick="switchTab('medical')"
+                data-tab="medical"
+                class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold hover:bg-black/15 transition"
+            >
+                <i class="fa-solid fa-notes-medical w-5"></i>
+                السجلات الطبية
+            </button>
+
+
+            <button
+                onclick="switchTab('vaccinations')"
+                data-tab="vaccinations"
+                class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold hover:bg-black/15 transition"
+            >
+                <i class="fa-solid fa-syringe w-5"></i>
+                التطعيمات
+            </button>
+
+
+            <button
+                onclick="switchTab('inventory')"
+                data-tab="inventory"
+                class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold hover:bg-black/15 transition"
+            >
+                <i class="fa-solid fa-boxes-stacked w-5"></i>
+                المخزون
+            </button>
+
+        </nav>
+
+    </div>
+
+
+    <!-- User / Logout -->
+    <div class="p-4 border-t border-white/10">
+
+        <div class="flex items-center gap-3 mb-3">
+
+            <div
+                id="user-avatar"
+                class="w-10 h-10 rounded-full bg-green-600 flex items-center justify-center text-white font-bold"
+            >
+                R
+            </div>
+
+            <div class="min-w-0">
+
+                <p
+                    id="user-name"
+                    class="text-sm font-bold text-white truncate"
+                >
+                    المستخدم
+                </p>
+
+                <p
+                    id="user-role"
+                    class="text-xs text-slate-400 truncate"
+                >
+                    Worker
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <button
+            onclick="logout()"
+            class="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 text-red-300 hover:bg-red-500/20 transition text-sm font-semibold"
+        >
+            <i class="fa-solid fa-right-from-bracket"></i>
+            تسجيل الخروج
+        </button>
+
+    </div>
+
+</aside>
+
+
+<!-- =====================================================
+     MAIN CONTENT
+====================================================== -->
+
+<main class="flex-1 overflow-y-auto bg-mainbg">
+
+    <!-- Header -->
+    <header
+        class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-10"
+    >
+
+        <div>
+
+            <h2
+                id="page-title"
+                class="text-xl font-extrabold text-slate-800"
+            >
+                لوحة التحكم
+            </h2>
+
+            <p class="text-xs text-slate-500 mt-1">
+                مرحباً بك في نظام RanchMind
+            </p>
+
+        </div>
+
+        <div
+            class="text-sm text-slate-500"
+            id="current-date"
+        ></div>
+
+    </header>
+
+
+    <!-- Pages Container -->
+    <div class="p-6">
+
+
+        <!-- =========================
+             DASHBOARD
+        ========================== -->
+
+        <section
+            id="page-dashboard"
+            class="page-section"
+        >
+
+            <div class="mb-6">
+
+                <h3 class="text-2xl font-extrabold text-slate-800">
+                    لوحة التحكم
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-1">
+                    نظرة عامة على بيانات المزرعة
+                </p>
+
+            </div>
+
+
+            <div
+                class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5"
+            >
+
+                <div
+                    class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100"
+                >
+
+                    <div class="flex items-center justify-between">
+
+                        <div>
+
+                            <p class="text-sm text-slate-500">
+                                الحيوانات
+                            </p>
+
+                            <p
+                                id="dashboard-animals"
+                                class="text-3xl font-extrabold text-slate-800 mt-2"
+                            >
+                                0
+                            </p>
+
+                        </div>
+
+                        <div
+                            class="w-12 h-12 rounded-xl bg-green-100 text-green-600 flex items-center justify-center"
+                        >
+                            <i class="fa-solid fa-cow text-xl"></i>
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100"
+                >
+
+                    <div class="flex items-center justify-between">
+
+                        <div>
+
+                            <p class="text-sm text-slate-500">
+                                إنتاج الحليب
+                            </p>
+
+                            <p
+                                id="dashboard-milk"
+                                class="text-3xl font-extrabold text-slate-800 mt-2"
+                            >
+                                0
+                            </p>
+
+                        </div>
+
+                        <div
+                            class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center"
+                        >
+                            <i class="fa-solid fa-bottle-droplet text-xl"></i>
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100"
+                >
+
+                    <div class="flex items-center justify-between">
+
+                        <div>
+
+                            <p class="text-sm text-slate-500">
+                                التطعيمات
+                            </p>
+
+                            <p
+                                id="dashboard-vaccinations"
+                                class="text-3xl font-extrabold text-slate-800 mt-2"
+                            >
+                                0
+                            </p>
+
+                        </div>
+
+                        <div
+                            class="w-12 h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center"
+                        >
+                            <i class="fa-solid fa-syringe text-xl"></i>
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100"
+                >
+
+                    <div class="flex items-center justify-between">
+
+                        <div>
+
+                            <p class="text-sm text-slate-500">
+                                المخزون
+                            </p>
+
+                            <p
+                                id="dashboard-inventory"
+                                class="text-3xl font-extrabold text-slate-800 mt-2"
+                            >
+                                0
+                            </p>
+
+                        </div>
+
+                        <div
+                            class="w-12 h-12 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center"
+                        >
+                            <i class="fa-solid fa-boxes-stacked text-xl"></i>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Welcome Card -->
+            <div
+                class="mt-6 bg-white rounded-2xl border border-slate-100 shadow-sm p-6"
+            >
+
+                <div class="flex items-start gap-4">
+
+                    <div
+                        class="w-12 h-12 rounded-xl bg-green-100 text-green-600 flex items-center justify-center shrink-0"
+                    >
+                        <i class="fa-solid fa-seedling text-xl"></i>
+                    </div>
+
+                    <div>
+
+                        <h4 class="font-extrabold text-slate-800">
+                            نظام RanchMind جاهز للعمل
+                        </h4>
+
+                        <p class="text-sm text-slate-500 mt-2 leading-7">
+                            تم الاتصال بنظام إدارة المزارع الذكية.
+                            يمكنك استخدام القائمة الجانبية للوصول إلى أقسام النظام.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             ANIMALS
+        ========================== -->
+
+        <section
+            id="page-animals"
+            class="page-section hidden"
+        >
+
+            <div
+                class="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center"
+            >
+
+                <i
+                    class="fa-solid fa-cow text-5xl text-green-600 mb-4"
+                ></i>
+
+                <h3 class="text-xl font-extrabold">
+                    القطيع والحيوانات
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    قسم إدارة الحيوانات جاهز للربط مع API.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             MILK
+        ========================== -->
+
+        <section
+            id="page-milk"
+            class="page-section hidden"
+        >
+
+            <div
+                class="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center"
+            >
+
+                <i
+                    class="fa-solid fa-bottle-droplet text-5xl text-blue-600 mb-4"
+                ></i>
+
+                <h3 class="text-xl font-extrabold">
+                    إنتاج الحليب
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    قسم إنتاج الحليب جاهز للربط مع API.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             MEDICAL
+        ========================== -->
+
+        <section
+            id="page-medical"
+            class="page-section hidden"
+        >
+
+            <div
+                class="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center"
+            >
+
+                <i
+                    class="fa-solid fa-notes-medical text-5xl text-red-600 mb-4"
+                ></i>
+
+                <h3 class="text-xl font-extrabold">
+                    السجلات الطبية
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    قسم السجلات الطبية جاهز للربط مع API.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             VACCINATIONS
+        ========================== -->
+
+        <section
+            id="page-vaccinations"
+            class="page-section hidden"
+        >
+
+            <div
+                class="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center"
+            >
+
+                <i
+                    class="fa-solid fa-syringe text-5xl text-purple-600 mb-4"
+                ></i>
+
+                <h3 class="text-xl font-extrabold">
+                    التطعيمات
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    قسم التطعيمات جاهز للربط مع API.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             INVENTORY
+        ========================== -->
+
+        <section
+            id="page-inventory"
+            class="page-section hidden"
+        >
+
+            <div
+                class="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center"
+            >
+
+                <i
+                    class="fa-solid fa-boxes-stacked text-5xl text-orange-600 mb-4"
+                ></i>
+
+                <h3 class="text-xl font-extrabold">
+                    المخزون
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    قسم المخزون جاهز للربط مع API.
+                </p>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</main>
+```
+
+\</div>
+
+\<!-- =========================================================      JAVASCRIPT ========================================================= -->
+
+\<script>      /\* ========================================================        CONFIG     ======================================================== \*/      const API_BASE_URL = "[http://127.0.0.1:8000](http://127.0.0.1:8000)";      const GOOGLE_CLIENT_ID =         "961137617824-62a73hl2cnpc3ocgoqunhhh5s32r1fps.apps.googleusercontent.com";       /\* ========================================================        ELEMENTS     ======================================================== \*/      const loginScreen =         document.getElementById("login-screen");      const appShell =         document.getElementById("app-shell");      const serverStatus =         document.getElementById("login-server-status");      const loginStatus =         document.getElementById("login-status");       /\* ========================================================        SERVER HEALTH CHECK     ======================================================== \*/      async function checkServerStatus() {          if (!serverStatus) {             return;         }          serverStatus.className =             "flex items-center gap-1.5 text-amber-600 font-bold";          serverStatus.innerHTML = \`             \<span                 class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"             >\</span>             جاري الفحص...         \`;          try {              const response = await fetch(                 \`${API_BASE_URL}/health\`,                 {                     method: "GET",                     headers: {                         "Accept": "application/json"                     }                 }             );              if (!response.ok) {                 throw new Error(                     \`HTTP ${response.status}\`                 );             }              const data = await response.json();              if (data.status !== "ok") {                 throw new Error(                     "Invalid server response"                 );             }              serverStatus.className =                 "flex items-center gap-1.5 text-green-600 font-bold";              serverStatus.innerHTML = \`                 \<span                     class="w-2 h-2 rounded-full bg-green-500"                 >\</span>                 السيرفر يعمل             \`;              console.log(                 "RanchMind API:",                 data             );          } catch (error) {              console.error(                 "Server check failed:",                 error             );              serverStatus.className =                 "flex items-center gap-1.5 text-red-600 font-bold";              serverStatus.innerHTML = \`                 \<span                     class="w-2 h-2 rounded-full bg-red-500"                 >\</span>                 السيرفر غير متصل             \`;         }     }       /\* ========================================================        GOOGLE LOGIN     ======================================================== \*/      function initializeGoogleLogin() {          if (             !window\.google ||             !window\.google.accounts ||             !window\.google.accounts.id         ) {             console.warn(                 "Google Identity Services لم يتم تحميلها بعد."             );              setTimeout(                 initializeGoogleLogin,                 1000             );              return;         }           google.accounts.id.initialize({              client_id: GOOGLE_CLIENT_ID,              callback:                 handleGoogleCredentialResponse,              auto_select: false          });           const container =             document.getElementById(                 "google-btn-container"             );           if (!container) {             return;         }           container.innerHTML = "";           google.accounts.id.renderButton(              container,              {                 theme: "outline",                 size: "large",                 text: "signin_with",                 shape: "rectangular",                 width: 300,                 locale: "ar"             }          );      }       /\* ========================================================        GOOGLE RESPONSE     ======================================================== \*/      async function handleGoogleCredentialResponse(         response     ) {          if (             !response ||             !response.credential         ) {              showLoginStatus(                 "لم يتم استلام بيانات تسجيل الدخول من Google.",                 true             );              return;         }           showLoginStatus(             "جاري تسجيل الدخول...",             false         );           try {              const apiResponse =                 await fetch(                     \`${API_BASE_URL}/auth/google\`,                     {                         method: "POST",                          headers: {                             "Content-Type":                                 "application/json",                             "Accept":                                 "application/json"                         },                          body: JSON.stringify({                             credential:                                 response.credential                         })                     }                 );               const data =                 await apiResponse.json();               if (!apiResponse.ok) {                  throw new Error(                     data.detail ||                     "فشل تسجيل الدخول"                 );              }               console.log(                 "Logged in user:",                 data             );               localStorage.setItem(                 "ranchmind_user",                 JSON.stringify(data)             );               showApplication(                 data             );           } catch (error) {              console.error(                 "Google login error:",                 error             );               showLoginStatus(                 "فشل تسجيل الدخول: " +                 error.message,                 true             );          }      }       /\* ========================================================        LOGIN STATUS     ======================================================== \*/      function showLoginStatus(         message,         isError     ) {          if (!loginStatus) {             return;         }           loginStatus.classList.remove(             "hidden"         );           loginStatus.className =             isError                 ? "text-xs text-red-600"                 : "text-xs text-slate-500";           loginStatus.textContent =             message;      }       /\* ========================================================        SHOW APP     ======================================================== \*/      function showApplication(         user     ) {          loginScreen.classList.add(             "hidden"         );          appShell.classList.remove(             "hidden"         );           const userName =             document.getElementById(                 "user-name"             );          const userRole =             document.getElementById(                 "user-role"             );          const userAvatar =             document.getElementById(                 "user-avatar"             );           if (userName) {              userName.textContent =                 user.Name ||                 user.Username ||                 "المستخدم";          }           if (userRole) {              userRole.textContent =                 user.Role ||                 "Worker";          }           if (userAvatar) {              userAvatar.textContent =                 (                     user.Name ||                     user.Username ||                     "R"                 )                 .charAt(0)                 .toUpperCase();          }           switchTab(             "dashboard"         );      }       /\* ========================================================        SWITCH TABS     ======================================================== \*/      function switchTab(         tabName     ) {          document             .querySelectorAll(                 ".page-section"             )             .forEach(                 section => {                     section.classList.add(                         "hidden"                     );                 }             );           const selectedPage =             document.getElementById(                 \`page-${tabName}\`             );           if (selectedPage) {              selectedPage.classList.remove(                 "hidden"             );          }           document             .querySelectorAll(                 ".nav-btn"             )             .forEach(                 button => {                      button.classList.remove(                         "sidebar-active"                     );                  }             );           const selectedButton =             document.querySelector(                 \`.nav-btn[data-tab="${tabName}"]\`             );           if (selectedButton) {              selectedButton.classList.add(                 "sidebar-active"             );          }           const titles = {              dashboard:                 "لوحة التحكم",              animals:                 "القطيع والحيوانات",              milk:                 "إنتاج الحليب",              medical:                 "السجلات الطبية",              vaccinations:                 "التطعيمات",              inventory:                 "المخزون"          };           const pageTitle =             document.getElementById(                 "page-title"             );           if (pageTitle) {              pageTitle.textContent =                 titles[tabName] ||                 "RanchMind";          }      }       /\* ========================================================        LOGOUT     ======================================================== \*/      function logout() {          localStorage.removeItem(             "ranchmind_user"         );           appShell.classList.add(             "hidden"         );           loginScreen.classList.remove(             "hidden"         );           if (loginStatus) {              loginStatus.classList.add(                 "hidden"             );          }           checkServerStatus();      }       /\* ========================================================        CURRENT DATE     ======================================================== \*/      function updateDate() {          const dateElement =             document.getElementById(                 "current-date"             );           if (!dateElement) {             return;         }           const now =             new Date();           dateElement.textContent =             now\.toLocaleDateString(                 "ar-EG",                 {                     weekday: "long",                     year: "numeric",                     month: "long",                     day: "numeric"                 }             );      }       /\* ========================================================        RESTORE LOGIN     ======================================================== \*/      function restoreLogin() {          const savedUser =             localStorage.getItem(                 "ranchmind_user"             );           if (!savedUser) {             return;         }           try {              const user =                 JSON.parse(                     savedUser                 );               if (user && user.User_ID) {                  showApplication(                     user                 );              }          } catch (error) {              console.error(                 "Saved user error:",                 error             );               localStorage.removeItem(                 "ranchmind_user"             );          }      }       /\* ========================================================        START APPLICATION     ======================================================== \*/      document.addEventListener(         "DOMContentLoaded",         function () {              checkServerStatus();              updateDate();              initializeGoogleLogin();              restoreLogin();          }     );  \</script>
+
+\</body> \</html>
