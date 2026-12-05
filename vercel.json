@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/", "destination": "/ranchmind-front/index.html" },
+    { "source": "/((?!api/|ranchmind-front/).*)", "destination": "/ranchmind-front/$1" }
+  ]
+}

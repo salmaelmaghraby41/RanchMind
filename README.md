@@ -29,3 +29,18 @@ API docs: http://127.0.0.1:8000/docs
 ## Run the frontend
 
 Open `ranchmind-front/index.html` in the browser (backend must be running on port 8000).
+
+## Deploy (Vercel)
+
+One Vercel project serves both parts:
+
+- `ranchmind-front/` → the site root (`/`)
+- `api/index.py` → the FastAPI backend under `/api` (e.g. `/api/health`, `/api/docs`)
+
+Every push to `main` deploys to production automatically; other branches get preview URLs.
+
+Setup:
+1. Import this GitHub repo in Vercel (Framework preset: **Other**, root directory: repo root).
+2. Add the environment variable `DATABASE_URL` pointing to a **cloud** MySQL database
+   (`localhost` is not reachable from Vercel).
+3. In Google Cloud Console → OAuth client → *Authorized JavaScript origins*, add the Vercel domain.

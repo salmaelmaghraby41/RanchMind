@@ -414,7 +414,13 @@
        CONFIG
     ======================================================== */
 
-    const API_BASE_URL = "http://127.0.0.1:8000";
+    // Local development: the FastAPI server runs on port 8000.
+    // Deployed on Vercel: the same API is served by this site under /api.
+    const IS_LOCAL =
+        location.protocol === "file:" ||
+        ["localhost", "127.0.0.1"].includes(location.hostname);
+
+    const API_BASE_URL = IS_LOCAL ? "http://127.0.0.1:8000" : "/api";
 
     const GOOGLE_CLIENT_ID =
         "961137617824-62a73hl2cnpc3ocgoqunhhh5s32r1fps.apps.googleusercontent.com";
