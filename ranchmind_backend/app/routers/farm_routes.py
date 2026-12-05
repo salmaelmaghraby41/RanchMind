@@ -1,7 +1,9 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from passlib.context import CryptContext
-from .. import models, schemas
+from .. import farm_rules, models, schemas
 from ..database import get_db
 
 router = APIRouter()
@@ -73,13 +75,41 @@ def get_gestations(db: Session = Depends(get_db)):
     return db.query(models.Gestation).all()
 
 
+def _calving_date_for(animal: models.Animal, mating_date: date) -> date:
+    if mating_date > date.today():
+        raise HTTPException(status_code=400, detail="Mating_Date cannot be in the future")
+    try:
+        return farm_rules.expected_calving_date(animal.Type, mating_date)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@router.get("/gestations/calving-date", response_model=schemas.CalvingDatePreview, tags=["Gestation"])
+def preview_calving_date(animal_id: int, mating_date: date, db: Session = Depends(get_db)):
+    """Expected calving date for an animal, without saving anything."""
+    animal = db.query(models.Animal).filter(models.Animal.Animal_ID == animal_id).first()
+    if not animal:
+        raise HTTPException(status_code=404, detail="Animal not found")
+
+    return schemas.CalvingDatePreview(
+        Animal_ID=animal.Animal_ID,
+        Animal_Type=animal.Type,
+        Mating_Date=mating_date,
+        Gestation_Days=farm_rules.GESTATION_DAYS.get(animal.Type, 0),
+        Expected_Calving_Date=_calving_date_for(animal, mating_date),
+    )
+
+
 @router.post("/gestations/", response_model=schemas.GestationResponse, status_code=201, tags=["Gestation"])
 def create_gestation(ges_in: schemas.GestationCreate, db: Session = Depends(get_db)):
     animal = db.query(models.Animal).filter(models.Animal.Animal_ID == ges_in.Animal_ID).first()
     if not animal:
         raise HTTPException(status_code=400, detail="Animal_ID not found")
 
-    ges = models.Gestation(**ges_in.model_dump())
+    ges = models.Gestation(
+        **ges_in.model_dump(),
+        Expected_Calving_Date=_calving_date_for(animal, ges_in.Mating_Date),
+    )
     db.add(ges)
     db.commit()
     db.refresh(ges)

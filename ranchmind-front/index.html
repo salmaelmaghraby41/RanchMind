@@ -451,10 +451,14 @@
             subtitle: "مدة الحمل: 283 يوم للأبقار و315 يوم للجاموس",
             icon: "fa-baby",
             searchKeys: ["Animal_ID", "Status"],
+            addLabel: "تسجيل حمل جديد",
+            form: () => gestationFormHtml(),
             sort: (a, b) => String(a.Expected_Calving_Date).localeCompare(String(b.Expected_Calving_Date)),
             columns: [
                 { label: "الحيوان", main: true, value: r => animalLabel(r.Animal_ID) },
                 { label: "تاريخ التلقيح", value: r => esc(fmtDate(r.Mating_Date)) },
+                { label: "مدة الحمل", value: r => r.Expected_Calving_Date
+                    ? `${fmtNum(daysFromToday(r.Expected_Calving_Date) - daysFromToday(r.Mating_Date), 0)} يوم` : "—" },
                 { label: "الولادة المتوقعة", value: r => `${esc(fmtDate(r.Expected_Calving_Date))} <span class="text-xs text-slate-400">(${esc(relDays(r.Expected_Calving_Date))})</span>` },
                 { label: "الحالة", value: r => badge(r.Status) }
             ]
@@ -516,6 +520,139 @@
     }
 
     /* ========================================================
+       GESTATION FORM
+       The server computes the expected calving date
+       (283 days for cows, 315 for buffaloes); the form only
+       shows a preview from GET /gestations/calving-date.
+    ======================================================== */
+
+    const INPUT_CLASS = "w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-green-500/40 focus:border-green-500";
+
+    function gestationFormHtml() {
+        return `
+            <form id="gestation-form" onsubmit="submitGestation(event)"
+                  class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 sm:p-5 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label class="block">
+                        <span class="block text-xs font-semibold text-slate-500 mb-1">الحيوان</span>
+                        <select id="g-animal" required onchange="previewCalving()" class="${INPUT_CLASS}">
+                            <option value="">جاري التحميل...</option>
+                        </select>
+                    </label>
+                    <label class="block">
+                        <span class="block text-xs font-semibold text-slate-500 mb-1">تاريخ التلقيح</span>
+                        <input id="g-mating" type="date" required max="${todayISO()}" value="${todayISO()}"
+                               onchange="previewCalving()" class="${INPUT_CLASS}">
+                    </label>
+                    <label class="block">
+                        <span class="block text-xs font-semibold text-slate-500 mb-1">الحالة</span>
+                        <select id="g-status" class="${INPUT_CLASS}">
+                            <option value="Pregnant">حامل</option>
+                            <option value="Under Observation">تحت الملاحظة</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div id="g-preview" class="rounded-xl bg-green-50 border border-green-100 px-4 py-3 text-sm text-green-800">
+                    اختر الحيوان وتاريخ التلقيح لحساب موعد الولادة.
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="g-submit" type="submit"
+                            class="px-5 py-2.5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brandhover disabled:opacity-50">
+                        حفظ
+                    </button>
+                    <button type="button" onclick="toggleForm('gestations')"
+                            class="px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                        إلغاء
+                    </button>
+                    <p id="g-msg" class="text-sm"></p>
+                </div>
+            </form>`;
+    }
+
+    async function toggleForm(tab) {
+        const box = document.getElementById(`form-${tab}`);
+        const opening = box.classList.contains("hidden");
+        box.classList.toggle("hidden");
+        if (opening && tab === "gestations") await fillAnimalOptions();
+    }
+
+    async function fillAnimalOptions() {
+        const select = document.getElementById("g-animal");
+        try {
+            const animals = (await load("animals")).slice().sort((a, b) => a.Animal_ID - b.Animal_ID);
+            select.innerHTML = '<option value="">اختر الحيوان</option>' + animals.map(a =>
+                `<option value="${esc(a.Animal_ID)}">#${esc(a.Animal_ID)} — ${esc(LABELS[a.Type] || a.Type)} ${esc(a.Breed || "")}</option>`
+            ).join("");
+        } catch (error) {
+            select.innerHTML = '<option value="">تعذّر تحميل الحيوانات</option>';
+        }
+    }
+
+    async function previewCalving() {
+        const animalId = document.getElementById("g-animal").value;
+        const mating = document.getElementById("g-mating").value;
+        const box = document.getElementById("g-preview");
+        if (!animalId || !mating) return;
+
+        box.className = "rounded-xl bg-slate-50 border border-slate-100 px-4 py-3 text-sm text-slate-500";
+        box.textContent = "جاري الحساب...";
+        try {
+            const params = new URLSearchParams({ animal_id: animalId, mating_date: mating });
+            const res = await fetch(`${API_BASE_URL}/gestations/calving-date?${params}`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+            box.className = "rounded-xl bg-green-50 border border-green-100 px-4 py-3 text-sm text-green-800";
+            box.innerHTML = `
+                <span class="font-bold">الولادة المتوقعة: ${esc(fmtDate(data.Expected_Calving_Date))}</span>
+                <span class="text-green-700">(${esc(relDays(data.Expected_Calving_Date))})</span>
+                <span class="block text-xs mt-1 text-green-700">
+                    ${esc(LABELS[data.Animal_Type] || data.Animal_Type)} — مدة الحمل ${fmtNum(data.Gestation_Days, 0)} يوم من تاريخ التلقيح
+                </span>`;
+        } catch (error) {
+            box.className = "rounded-xl bg-red-50 border border-red-100 px-4 py-3 text-sm text-red-700";
+            box.textContent = error.message === "Mating_Date cannot be in the future"
+                ? "تاريخ التلقيح لا يمكن أن يكون في المستقبل."
+                : "تعذّر حساب الموعد: " + error.message;
+        }
+    }
+
+    async function submitGestation(event) {
+        event.preventDefault();
+        const msg = document.getElementById("g-msg");
+        const button = document.getElementById("g-submit");
+        button.disabled = true;
+        msg.className = "text-sm text-slate-500";
+        msg.textContent = "جاري الحفظ...";
+
+        try {
+            const res = await fetch(`${API_BASE_URL}/gestations/`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({
+                    Animal_ID: Number(document.getElementById("g-animal").value),
+                    Mating_Date: document.getElementById("g-mating").value,
+                    Status: document.getElementById("g-status").value
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+            msg.className = "text-sm text-green-700 font-semibold";
+            msg.textContent = `تم الحفظ — الولادة المتوقعة ${fmtDate(data.Expected_Calving_Date)}`;
+            delete cache.alerts;
+            await renderSection("gestations", true);
+        } catch (error) {
+            msg.className = "text-sm text-red-600";
+            msg.textContent = "فشل الحفظ: " + error.message;
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    /* ========================================================
        RENDER DATA SECTIONS (table on desktop, cards on mobile)
     ======================================================== */
 
@@ -547,7 +684,13 @@
                                class="w-full bg-white border border-slate-200 rounded-xl pr-9 pl-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500/40 focus:border-green-500">
                     </div>
                     <span id="count-${tab}" class="text-xs text-slate-500 sm:mr-auto"></span>
+                    ${def.addLabel ? `
+                    <button onclick="toggleForm('${tab}')"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brandhover shadow-sm">
+                        <i class="fa-solid fa-plus"></i> ${def.addLabel}
+                    </button>` : ""}
                 </div>
+                ${def.form ? `<div id="form-${tab}" class="hidden mb-4">${def.form()}</div>` : ""}
                 <div id="body-${tab}"></div>`;
             el.dataset.ready = "1";
         }
@@ -636,8 +779,8 @@
         alertsList.innerHTML = `<li class="p-4">${skeleton(3)}</li>`;
 
         try {
-            const [animals, milk, vaccinations, inventory, gestations] = await Promise.all(
-                ["animals", "milk", "vaccinations", "inventory", "gestations"].map(e => load(e, force)));
+            const [animals, milk, vaccinations, inventory, alerts] = await Promise.all(
+                ["animals", "milk", "vaccinations", "inventory", "alerts"].map(e => load(e, force)));
 
             // Animals
             const cows = animals.filter(a => a.Type === "Cow").length;
@@ -668,7 +811,7 @@
             document.getElementById("stat-inventory").textContent = fmtNum(inventory.length, 0);
             document.getElementById("stat-inventory-sub").textContent = `${fmtNum(low.length, 0)} منخفض`;
 
-            renderAlerts({ milk, vaccinations: overdue, inventory, gestations });
+            renderAlerts(alerts);
         } catch (error) {
             console.error(error);
             alertsList.innerHTML = `<li>${errorBox(error.message, "renderDashboard(true)")}</li>`;
@@ -694,61 +837,48 @@
         }).join("");
     }
 
-    function renderAlerts({ milk, vaccinations, inventory, gestations }) {
-        const alerts = [];
+    /* Alerts come from GET /alerts (computed on the server).
+       Here we only turn each alert into Arabic text, an icon and a link. */
+    function describeAlert(a) {
+        const animal = `#${a.animal_id}`;
+        switch (a.type) {
+            case "milk_drop":
+                return { icon: "fa-arrow-trend-down", tab: "milk",
+                    text: `انخفاض إنتاج الحليب للحيوان ${animal} بنسبة ${fmtNum(a.percent, 0)}%`,
+                    sub: `${fmtNum(a.value)} لتر مقابل متوسط ${fmtNum(a.reference)} لتر (${fmtDate(a.date)})` };
+            case "calving_soon":
+                return { icon: "fa-baby", tab: "gestations",
+                    text: `ولادة متوقعة للحيوان ${animal} ${relDays(a.date)}`,
+                    sub: `جهّز مكان الولادة — ${fmtDate(a.date)}` };
+            case "calving_overdue":
+                return { icon: "fa-baby", tab: "gestations",
+                    text: `الحيوان ${animal} تأخرت ولادته ${fmtNum(-a.days, 0)} يوم`,
+                    sub: `كانت متوقعة ${fmtDate(a.date)} — راجع الطبيب البيطري` };
+            case "vaccination_overdue":
+                return { icon: "fa-syringe", tab: "vaccinations",
+                    text: `تطعيم متأخر: ${a.name} للحيوان ${animal}`,
+                    sub: `كان موعده ${fmtDate(a.date)}` };
+            case "vaccination_due":
+                return { icon: "fa-syringe", tab: "vaccinations",
+                    text: `تطعيم ${a.name} للحيوان ${animal} ${relDays(a.date)}`,
+                    sub: fmtDate(a.date) };
+            case "stock_expired":
+                return { icon: "fa-ban", tab: "inventory",
+                    text: `${a.name} منتهي الصلاحية`, sub: `انتهى ${fmtDate(a.date)}` };
+            case "stock_expiring":
+                return { icon: "fa-hourglass-half", tab: "inventory",
+                    text: `${a.name} تنتهي صلاحيته ${relDays(a.date)}`, sub: fmtDate(a.date) };
+            case "stock_low":
+                return { icon: "fa-box-open", tab: "inventory",
+                    text: `مخزون منخفض: ${a.name}`,
+                    sub: `المتاح ${fmtNum(a.value, 0)} — الحد الأدنى ${fmtNum(a.reference, 0)}` };
+            default:
+                return { icon: "fa-bell", tab: "dashboard", text: a.type, sub: "" };
+        }
+    }
 
-        // Milk drop >= 20%: last day vs average of the previous days (per animal)
-        const byAnimal = {};
-        milk.forEach(m => {
-            (byAnimal[m.Animal_ID] = byAnimal[m.Animal_ID] || []).push(m);
-        });
-        Object.entries(byAnimal).forEach(([id, recs]) => {
-            recs.sort((a, b) => String(a.Date).localeCompare(String(b.Date)));
-            if (recs.length < 4) return;
-            const total = r => Number(r.Morning_Quantity) + Number(r.Evening_Quantity);
-            const last = total(recs[recs.length - 1]);
-            const prev = recs.slice(-8, -1).map(total);
-            const avg = prev.reduce((s, v) => s + v, 0) / prev.length;
-            const drop = (avg - last) / avg * 100;
-            if (drop >= 20) {
-                alerts.push({ level: "red", icon: "fa-arrow-trend-down", tab: "milk",
-                    text: `انخفاض إنتاج الحليب للحيوان #${id} بنسبة ${fmtNum(drop, 0)}%`,
-                    sub: `${fmtNum(last)} لتر مقابل متوسط ${fmtNum(avg)} لتر` });
-            }
-        });
-
-        gestations.forEach(g => {
-            const d = daysFromToday(g.Expected_Calving_Date);
-            if (d !== null && d >= 0 && d <= 14) {
-                alerts.push({ level: "amber", icon: "fa-baby", tab: "gestations",
-                    text: `ولادة متوقعة للحيوان #${g.Animal_ID} ${relDays(g.Expected_Calving_Date)}`,
-                    sub: fmtDate(g.Expected_Calving_Date) });
-            }
-        });
-
-        vaccinations.forEach(v => {
-            alerts.push({ level: "red", icon: "fa-syringe", tab: "vaccinations",
-                text: `تطعيم متأخر: ${v.Vaccine_Name} للحيوان #${v.Animal_ID}`,
-                sub: `كان موعده ${fmtDate(v.Scheduled_Date)}` });
-        });
-
-        inventory.forEach(i => {
-            const d = daysFromToday(i.Expiry_Date);
-            if (d !== null && d < 0) {
-                alerts.push({ level: "red", icon: "fa-ban", tab: "inventory",
-                    text: `${i.Item_Name} منتهي الصلاحية`, sub: fmtDate(i.Expiry_Date) });
-            } else if (d !== null && d <= 30) {
-                alerts.push({ level: "amber", icon: "fa-hourglass-half", tab: "inventory",
-                    text: `${i.Item_Name} تنتهي صلاحيته ${relDays(i.Expiry_Date)}`, sub: fmtDate(i.Expiry_Date) });
-            }
-            if (Number(i.Quantity) <= Number(i.Min_Quantity_Alert)) {
-                alerts.push({ level: "amber", icon: "fa-box-open", tab: "inventory",
-                    text: `مخزون منخفض: ${i.Item_Name}`,
-                    sub: `المتاح ${fmtNum(i.Quantity, 0)} — الحد الأدنى ${fmtNum(i.Min_Quantity_Alert, 0)}` });
-            }
-        });
-
-        alerts.sort((a, b) => (a.level === "red" ? 0 : 1) - (b.level === "red" ? 0 : 1));
+    function renderAlerts(apiAlerts) {
+        const alerts = apiAlerts.map(a => ({ ...describeAlert(a), level: a.severity === "high" ? "red" : "amber" }));
         document.getElementById("alerts-count").textContent = fmtNum(alerts.length, 0);
 
         const colors = { red: "bg-red-50 text-red-600", amber: "bg-amber-50 text-amber-600" };

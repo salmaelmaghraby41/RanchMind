@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 from app import models  # noqa: E402
 from app.database import Base, build_engine, engine as local_engine  # noqa: E402
 
-GESTATION_DAYS = {"Cow": 283, "Buffalo": 315}
+from app.farm_rules import GESTATION_DAYS  # noqa: E402  (283 cows / 315 buffaloes)
 MARKER_TAG = "[seed]"  # stored in AuditLog details to detect a previous run
 
 today = date.today()

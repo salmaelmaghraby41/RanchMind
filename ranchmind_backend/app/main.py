@@ -10,7 +10,7 @@ from google.auth.transport import requests as google_requests
 
 from .database import Base, engine, get_db
 from . import models
-from .routers import animals, farm_routes
+from .routers import alerts, animals, farm_routes
 
 
 # =========================================================
@@ -50,6 +50,7 @@ app.add_middleware(
 
 app.include_router(animals.router)
 app.include_router(farm_routes.router)
+app.include_router(alerts.router)
 
 
 # =========================================================

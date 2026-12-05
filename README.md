@@ -29,6 +29,13 @@ uvicorn app.main:app --reload
 
 API docs: http://127.0.0.1:8000/docs
 
+Smart features (rules live in `app/farm_rules.py`):
+
+- `POST /gestations/` computes `Expected_Calving_Date` on the server: mating date + 283 days (cow) or + 315 days (buffalo).
+- `GET /gestations/calving-date?animal_id=..&mating_date=..` previews that date without saving.
+- `GET /alerts/` returns current alerts, most urgent first: milk drop ≥ 20%, calving soon/overdue,
+  vaccinations overdue/due, stock expired/expiring/low.
+
 ## Run the frontend
 
 Open `ranchmind-front/index.html` in the browser (backend must be running on port 8000).
