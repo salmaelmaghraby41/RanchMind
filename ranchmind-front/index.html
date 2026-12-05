@@ -2,13 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1e293b">
 
     <title>RanchMind | نظام إدارة المزارع الذكية</title>
 
-    <!-- =========================
-         الألوان
-    ========================== -->
     <style>
         :root {
             --bg-main: #f3f6f4;
@@ -22,7 +20,6 @@
 
     <!-- Tailwind -->
     <script src="https://cdn.tailwindcss.com"></script>
-
     <script>
         tailwind.config = {
             theme: {
@@ -41,16 +38,10 @@
     </script>
 
     <!-- Fonts -->
-    <link
-        href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap"
-        rel="stylesheet"
-    >
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Font Awesome -->
-    <link
-        rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
-    >
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Google Identity Services -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -67,59 +58,55 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
         }
 
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        /* Mobile drawer: hidden off-screen to the right (RTL) until opened */
+        #sidebar { transition: transform .25s ease; }
+        @media (max-width: 1023px) {
+            #sidebar { transform: translateX(100%); }
+            #sidebar.open { transform: translateX(0); }
         }
 
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 10px;
+        .skeleton {
+            background: linear-gradient(90deg, #eef2f1 25%, #f8faf9 50%, #eef2f1 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.2s infinite;
+            border-radius: 12px;
         }
-
-        .loading {
-            opacity: 0.6;
-            pointer-events: none;
-        }
+        @keyframes shimmer { to { background-position: -200% 0; } }
     </style>
 </head>
 
-<body class="text-slate-800 h-screen overflow-hidden">
+<body class="text-slate-800 min-h-[100dvh]">
 
 <!-- =========================================================
      LOGIN SCREEN
 ========================================================= -->
 
-<div id="login-screen" class="fixed inset-0 bg-mainbg z-40 flex items-center justify-center p-4">
-    <div class="bg-surface max-w-md w-full rounded-3xl shadow-2xl border border-slate-100 p-8 text-center space-y-6">
+<div id="login-screen" class="fixed inset-0 bg-mainbg z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-surface max-w-md w-full rounded-3xl shadow-2xl border border-slate-100 p-6 sm:p-8 text-center space-y-6">
 
-        <!-- Logo -->
         <div class="flex flex-col items-center gap-3">
-            <img
-                src="image.png"
-                alt="RanchMind Logo"
-                class="w-20 h-20 rounded-full object-cover bg-white p-1 shadow-md border border-slate-100"
-            >
+            <img src="image.png" alt="RanchMind Logo"
+                 class="w-20 h-20 rounded-full object-cover bg-white p-1 shadow-md border border-slate-100">
             <div>
                 <h1 class="text-2xl font-extrabold text-slate-800">RanchMind</h1>
                 <p class="text-sm text-slate-500 mt-1">نظام إدارة المزارع الذكية — تسجيل الدخول</p>
             </div>
         </div>
 
-        <!-- Description -->
         <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-xs text-slate-600 leading-relaxed">
             سجّل الدخول بحساب
             <span class="font-bold text-slate-800">Google</span>
             للوصول إلى لوحة التحكم وحفظ بياناتك تلقائياً في قاعدة البيانات.
         </div>
 
-        <!-- Google Login -->
         <div class="flex flex-col items-center justify-center gap-3 pt-1">
-            <div id="google-btn-container" class="flex justify-center min-h-[44px]"></div>
+            <div id="google-btn-container" class="flex justify-center min-h-[44px] w-full"></div>
             <p id="login-status" class="text-xs text-slate-500 hidden"></p>
         </div>
 
-        <!-- Server Status -->
         <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span>حالة السيرفر:</span>
             <span id="login-server-status" class="flex items-center gap-1.5 text-amber-600 font-bold">
@@ -127,7 +114,6 @@
                 جاري الفحص...
             </span>
         </div>
-
     </div>
 </div>
 
@@ -135,274 +121,177 @@
      APP SHELL
 ========================================================= -->
 
-<div id="app-shell" class="hidden flex h-screen overflow-hidden">
+<div id="app-shell" class="hidden flex h-[100dvh] overflow-hidden">
+
+    <!-- Backdrop for the mobile drawer -->
+    <div id="sidebar-backdrop" onclick="closeSidebar()"
+         class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
 
     <!-- =========================
          SIDEBAR
     ========================== -->
+    <aside id="sidebar"
+           class="fixed inset-y-0 right-0 z-40 w-72 max-w-[85vw] bg-sidebar text-sidebartext flex flex-col shadow-2xl
+                  lg:static lg:w-64 lg:max-w-none lg:shrink-0">
 
-    <aside class="w-64 bg-sidebar text-sidebartext flex flex-col justify-between shadow-2xl z-20 shrink-0">
-
-        <div>
-            <!-- Logo -->
-            <div class="p-5 flex items-center gap-3 border-b border-black/15">
-                <img
-                    src="image.png"
-                    alt="RanchMind Logo"
-                    class="w-12 h-12 rounded-full object-cover bg-white p-0.5 shadow-md shrink-0"
-                >
-                <div>
-                    <h1 class="text-xl font-extrabold text-white tracking-wide">RanchMind</h1>
-                    <p class="text-xs opacity-80">إدارة المزارع الذكية</p>
-                </div>
+        <div class="p-5 flex items-center gap-3 border-b border-black/15">
+            <img src="image.png" alt="RanchMind Logo"
+                 class="w-11 h-11 rounded-full object-cover bg-white p-0.5 shadow-md shrink-0">
+            <div class="min-w-0 flex-1">
+                <h1 class="text-lg font-extrabold text-white tracking-wide">RanchMind</h1>
+                <p class="text-xs opacity-80">إدارة المزارع الذكية</p>
             </div>
-
-            <!-- Navigation -->
-            <nav id="nav-menu" class="p-4 space-y-1.5 overflow-y-auto max-h-[calc(100vh-160px)]">
-
-                <button
-                    onclick="switchTab('dashboard')"
-                    data-tab="dashboard"
-                    class="nav-btn sidebar-active w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition hover:bg-black/15"
-                >
-                    <i class="fa-solid fa-chart-pie w-5"></i>
-                    لوحة التحكم
-                </button>
-
-                <button
-                    onclick="switchTab('animals')"
-                    data-tab="animals"
-                    class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold hover:bg-black/15 transition"
-                >
-                    <i class="fa-solid fa-cow w-5"></i>
-                    القطيع والحيوانات
-                </button>
-
-                <button
-                    onclick="switchTab('milk')"
-                    data-tab="milk"
-                    class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold hover:bg-black/15 transition"
-                >
-                    <i class="fa-solid fa-bottle-droplet w-5"></i>
-                    إنتاج الحليب
-                </button>
-
-                <button
-                    onclick="switchTab('medical')"
-                    data-tab="medical"
-                    class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold hover:bg-black/15 transition"
-                >
-                    <i class="fa-solid fa-notes-medical w-5"></i>
-                    السجلات الطبية
-                </button>
-
-                <button
-                    onclick="switchTab('vaccinations')"
-                    data-tab="vaccinations"
-                    class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold hover:bg-black/15 transition"
-                >
-                    <i class="fa-solid fa-syringe w-5"></i>
-                    التطعيمات
-                </button>
-
-                <button
-                    onclick="switchTab('inventory')"
-                    data-tab="inventory"
-                    class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold hover:bg-black/15 transition"
-                >
-                    <i class="fa-solid fa-boxes-stacked w-5"></i>
-                    المخزون
-                </button>
-
-            </nav>
+            <button onclick="closeSidebar()" class="lg:hidden w-9 h-9 rounded-lg hover:bg-white/10" aria-label="إغلاق القائمة">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
         </div>
 
-        <!-- User / Logout -->
+        <nav id="nav-menu" class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+            <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition hover:bg-black/15">
+                <i class="fa-solid fa-chart-pie w-5"></i> لوحة التحكم
+            </button>
+            <button onclick="switchTab('animals')" data-tab="animals" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition hover:bg-black/15">
+                <i class="fa-solid fa-cow w-5"></i> القطيع والحيوانات
+            </button>
+            <button onclick="switchTab('milk')" data-tab="milk" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition hover:bg-black/15">
+                <i class="fa-solid fa-bottle-droplet w-5"></i> إنتاج الحليب
+            </button>
+            <button onclick="switchTab('gestations')" data-tab="gestations" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition hover:bg-black/15">
+                <i class="fa-solid fa-baby w-5"></i> الحمل والولادة
+            </button>
+            <button onclick="switchTab('medical')" data-tab="medical" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition hover:bg-black/15">
+                <i class="fa-solid fa-notes-medical w-5"></i> السجلات الطبية
+            </button>
+            <button onclick="switchTab('vaccinations')" data-tab="vaccinations" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition hover:bg-black/15">
+                <i class="fa-solid fa-syringe w-5"></i> التطعيمات
+            </button>
+            <button onclick="switchTab('inventory')" data-tab="inventory" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition hover:bg-black/15">
+                <i class="fa-solid fa-boxes-stacked w-5"></i> المخزون
+            </button>
+        </nav>
+
         <div class="p-4 border-t border-white/10">
             <div class="flex items-center gap-3 mb-3">
-                <div id="user-avatar" class="w-10 h-10 rounded-full bg-green-600 flex items-center justify-center text-white font-bold">
-                    R
-                </div>
+                <div id="user-avatar" class="w-10 h-10 rounded-full bg-green-600 flex items-center justify-center text-white font-bold shrink-0">R</div>
                 <div class="min-w-0">
                     <p id="user-name" class="text-sm font-bold text-white truncate">المستخدم</p>
                     <p id="user-role" class="text-xs text-slate-400 truncate">Worker</p>
                 </div>
             </div>
-
-            <button
-                onclick="logout()"
-                class="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 text-red-300 hover:bg-red-500/20 transition text-sm font-semibold"
-            >
-                <i class="fa-solid fa-right-from-bracket"></i>
-                تسجيل الخروج
+            <button onclick="logout()"
+                    class="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 text-red-300 hover:bg-red-500/20 transition text-sm font-semibold">
+                <i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج
             </button>
         </div>
-
     </aside>
 
     <!-- =====================================================
          MAIN CONTENT
     ====================================================== -->
+    <main class="flex-1 min-w-0 overflow-y-auto bg-mainbg">
 
-    <main class="flex-1 overflow-y-auto bg-mainbg">
-
-        <!-- Header -->
-        <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-10">
-            <div>
-                <h2 id="page-title" class="text-xl font-extrabold text-slate-800">لوحة التحكم</h2>
-                <p class="text-xs text-slate-500 mt-1">مرحباً بك في نظام RanchMind</p>
+        <header class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3 sm:py-4 flex items-center gap-3 sticky top-0 z-20">
+            <button onclick="openSidebar()" class="lg:hidden w-10 h-10 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 shrink-0" aria-label="فتح القائمة">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="min-w-0 flex-1">
+                <h2 id="page-title" class="text-lg sm:text-xl font-extrabold text-slate-800 truncate">لوحة التحكم</h2>
+                <p id="page-subtitle" class="text-xs text-slate-500 mt-0.5 truncate">نظرة عامة على بيانات المزرعة</p>
             </div>
-            <div class="text-sm text-slate-500" id="current-date"></div>
+            <div class="hidden md:block text-sm text-slate-500 shrink-0" id="current-date"></div>
+            <button onclick="refreshCurrent()" class="w-10 h-10 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 shrink-0" title="تحديث" aria-label="تحديث">
+                <i id="refresh-icon" class="fa-solid fa-rotate-right"></i>
+            </button>
         </header>
 
-        <!-- Pages Container -->
-        <div class="p-6">
+        <div class="p-4 sm:p-6 max-w-7xl mx-auto">
 
-            <!-- =========================
-                 DASHBOARD
-            ========================== -->
-
-            <section id="page-dashboard" class="page-section">
-
-                <div class="mb-6">
-                    <h3 class="text-2xl font-extrabold text-slate-800">لوحة التحكم</h3>
-                    <p class="text-sm text-slate-500 mt-1">نظرة عامة على بيانات المزرعة</p>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-sm text-slate-500">الحيوانات</p>
-                                <p id="dashboard-animals" class="text-3xl font-extrabold text-slate-800 mt-2">0</p>
+            <!-- DASHBOARD -->
+            <section id="page-dashboard" class="page-section space-y-4 sm:space-y-6">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm text-slate-500">الحيوانات</p>
+                                <p id="stat-animals" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1 sm:mt-2">—</p>
                             </div>
-                            <div class="w-12 h-12 rounded-xl bg-green-100 text-green-600 flex items-center justify-center">
-                                <i class="fa-solid fa-cow text-xl"></i>
+                            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-green-100 text-green-600 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-cow sm:text-xl"></i>
                             </div>
                         </div>
+                        <p id="stat-animals-sub" class="text-[11px] sm:text-xs text-slate-400 mt-2 truncate"></p>
                     </div>
 
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-sm text-slate-500">إنتاج الحليب</p>
-                                <p id="dashboard-milk" class="text-3xl font-extrabold text-slate-800 mt-2">0</p>
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm text-slate-500">حليب آخر يوم (لتر)</p>
+                                <p id="stat-milk" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1 sm:mt-2">—</p>
                             </div>
-                            <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
-                                <i class="fa-solid fa-bottle-droplet text-xl"></i>
+                            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-bottle-droplet sm:text-xl"></i>
                             </div>
                         </div>
+                        <p id="stat-milk-sub" class="text-[11px] sm:text-xs text-slate-400 mt-2 truncate"></p>
                     </div>
 
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-sm text-slate-500">التطعيمات</p>
-                                <p id="dashboard-vaccinations" class="text-3xl font-extrabold text-slate-800 mt-2">0</p>
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm text-slate-500">تطعيمات قادمة</p>
+                                <p id="stat-vaccinations" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1 sm:mt-2">—</p>
                             </div>
-                            <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center">
-                                <i class="fa-solid fa-syringe text-xl"></i>
+                            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-syringe sm:text-xl"></i>
                             </div>
                         </div>
+                        <p id="stat-vaccinations-sub" class="text-[11px] sm:text-xs text-slate-400 mt-2 truncate"></p>
                     </div>
 
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-sm text-slate-500">المخزون</p>
-                                <p id="dashboard-inventory" class="text-3xl font-extrabold text-slate-800 mt-2">0</p>
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm text-slate-500">أصناف المخزون</p>
+                                <p id="stat-inventory" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1 sm:mt-2">—</p>
                             </div>
-                            <div class="w-12 h-12 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
-                                <i class="fa-solid fa-boxes-stacked text-xl"></i>
+                            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-boxes-stacked sm:text-xl"></i>
                             </div>
                         </div>
-                    </div>
-
-                </div>
-
-                <!-- Welcome Card -->
-                <div class="mt-6 bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
-                    <div class="flex items-start gap-4">
-                        <div class="w-12 h-12 rounded-xl bg-green-100 text-green-600 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-seedling text-xl"></i>
-                        </div>
-                        <div>
-                            <h4 class="font-extrabold text-slate-800">نظام RanchMind جاهز للعمل</h4>
-                            <p class="text-sm text-slate-500 mt-2 leading-7">
-                                تم الاتصال بنظام إدارة المزارع الذكية.
-                                يمكنك استخدام القائمة الجانبية للوصول إلى أقسام النظام.
-                            </p>
-                        </div>
+                        <p id="stat-inventory-sub" class="text-[11px] sm:text-xs text-slate-400 mt-2 truncate"></p>
                     </div>
                 </div>
 
-            </section>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+                    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm">
+                        <div class="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-bell text-amber-500"></i>
+                            <h3 class="font-extrabold">التنبيهات</h3>
+                            <span id="alerts-count" class="mr-auto text-xs font-bold bg-amber-100 text-amber-700 rounded-full px-2.5 py-0.5">0</span>
+                        </div>
+                        <ul id="alerts-list" class="divide-y divide-slate-100"></ul>
+                    </div>
 
-            <!-- =========================
-                 ANIMALS
-            ========================== -->
-
-            <section id="page-animals" class="page-section hidden">
-                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center">
-                    <i class="fa-solid fa-cow text-5xl text-green-600 mb-4"></i>
-                    <h3 class="text-xl font-extrabold">القطيع والحيوانات</h3>
-                    <p class="text-sm text-slate-500 mt-2">قسم إدارة الحيوانات جاهز للربط مع API.</p>
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm">
+                        <div class="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-column text-green-600"></i>
+                            <h3 class="font-extrabold">إنتاج آخر 7 أيام</h3>
+                        </div>
+                        <div id="milk-chart" class="p-4 sm:p-5 h-56 flex items-end gap-2"></div>
+                    </div>
                 </div>
             </section>
 
-            <!-- =========================
-                 MILK
-            ========================== -->
-
-            <section id="page-milk" class="page-section hidden">
-                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center">
-                    <i class="fa-solid fa-bottle-droplet text-5xl text-blue-600 mb-4"></i>
-                    <h3 class="text-xl font-extrabold">إنتاج الحليب</h3>
-                    <p class="text-sm text-slate-500 mt-2">قسم إنتاج الحليب جاهز للربط مع API.</p>
-                </div>
-            </section>
-
-            <!-- =========================
-                 MEDICAL
-            ========================== -->
-
-            <section id="page-medical" class="page-section hidden">
-                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center">
-                    <i class="fa-solid fa-notes-medical text-5xl text-red-600 mb-4"></i>
-                    <h3 class="text-xl font-extrabold">السجلات الطبية</h3>
-                    <p class="text-sm text-slate-500 mt-2">قسم السجلات الطبية جاهز للربط مع API.</p>
-                </div>
-            </section>
-
-            <!-- =========================
-                 VACCINATIONS
-            ========================== -->
-
-            <section id="page-vaccinations" class="page-section hidden">
-                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center">
-                    <i class="fa-solid fa-syringe text-5xl text-purple-600 mb-4"></i>
-                    <h3 class="text-xl font-extrabold">التطعيمات</h3>
-                    <p class="text-sm text-slate-500 mt-2">قسم التطعيمات جاهز للربط مع API.</p>
-                </div>
-            </section>
-
-            <!-- =========================
-                 INVENTORY
-            ========================== -->
-
-            <section id="page-inventory" class="page-section hidden">
-                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center">
-                    <i class="fa-solid fa-boxes-stacked text-5xl text-orange-600 mb-4"></i>
-                    <h3 class="text-xl font-extrabold">المخزون</h3>
-                    <p class="text-sm text-slate-500 mt-2">قسم المخزون جاهز للربط مع API.</p>
-                </div>
-            </section>
+            <!-- DATA PAGES (filled by renderSection) -->
+            <section id="page-animals" class="page-section hidden" data-endpoint="animals"></section>
+            <section id="page-milk" class="page-section hidden" data-endpoint="milk"></section>
+            <section id="page-gestations" class="page-section hidden" data-endpoint="gestations"></section>
+            <section id="page-medical" class="page-section hidden" data-endpoint="medical-records"></section>
+            <section id="page-vaccinations" class="page-section hidden" data-endpoint="vaccinations"></section>
+            <section id="page-inventory" class="page-section hidden" data-endpoint="inventory"></section>
 
         </div>
-
     </main>
-
 </div>
 
 <!-- =========================================================
@@ -426,7 +315,7 @@
         "961137617824-62a73hl2cnpc3ocgoqunhhh5s32r1fps.apps.googleusercontent.com";
 
     /* ========================================================
-       ELEMENTS
+       ELEMENTS / STATE
     ======================================================== */
 
     const loginScreen = document.getElementById("login-screen");
@@ -434,53 +323,474 @@
     const serverStatus = document.getElementById("login-server-status");
     const loginStatus = document.getElementById("login-status");
 
+    let currentTab = "dashboard";
+    const cache = {};
+
+    /* ========================================================
+       HELPERS
+    ======================================================== */
+
+    function esc(value) {
+        return String(value ?? "").replace(/[&<>"']/g, c => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[c]));
+    }
+
+    function todayISO() {
+        const d = new Date();
+        return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
+    function daysFromToday(isoDate) {
+        if (!isoDate) return null;
+        const a = new Date(todayISO() + "T00:00:00");
+        const b = new Date(String(isoDate).slice(0, 10) + "T00:00:00");
+        return Math.round((b - a) / 86400000);
+    }
+
+    function fmtDate(isoDate) {
+        if (!isoDate) return "—";
+        return new Date(String(isoDate).slice(0, 10) + "T00:00:00")
+            .toLocaleDateString("ar-EG", { year: "numeric", month: "short", day: "numeric" });
+    }
+
+    function fmtNum(n, digits = 1) {
+        const v = Number(n);
+        return Number.isFinite(v) ? v.toLocaleString("ar-EG", { maximumFractionDigits: digits }) : "—";
+    }
+
+    function relDays(isoDate) {
+        const d = daysFromToday(isoDate);
+        if (d === null) return "";
+        if (d === 0) return "اليوم";
+        if (d > 0) return `بعد ${fmtNum(d, 0)} يوم`;
+        return `منذ ${fmtNum(-d, 0)} يوم`;
+    }
+
+    const LABELS = {
+        Cow: "بقرة", Buffalo: "جاموسة",
+        Healthy: "سليم", Sick: "مريض", Pregnant: "حامل", "Under Treatment": "تحت العلاج",
+        Scheduled: "مجدول", Completed: "مكتمل", Overdue: "متأخر",
+        "Near Calving": "قرب الولادة", "Under Observation": "تحت الملاحظة",
+        Feed: "علف", Medicine: "دواء", Vaccine: "لقاح", Supplement: "مكمل", Equipment: "معدات"
+    };
+
+    const BADGE_COLORS = {
+        Healthy: "green", Completed: "green",
+        Pregnant: "blue", Scheduled: "blue", "Under Observation": "blue",
+        "Under Treatment": "amber", "Near Calving": "amber",
+        Sick: "red", Overdue: "red"
+    };
+
+    const BADGE_CLASSES = {
+        green: "bg-green-50 text-green-700 ring-green-600/20",
+        blue: "bg-blue-50 text-blue-700 ring-blue-600/20",
+        amber: "bg-amber-50 text-amber-700 ring-amber-600/20",
+        red: "bg-red-50 text-red-700 ring-red-600/20",
+        slate: "bg-slate-50 text-slate-600 ring-slate-500/20"
+    };
+
+    function badge(value, color) {
+        const c = BADGE_CLASSES[color || BADGE_COLORS[value] || "slate"];
+        return `<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset whitespace-nowrap ${c}">${esc(LABELS[value] || value || "—")}</span>`;
+    }
+
+    function animalLabel(id) {
+        return `<span class="font-bold text-slate-700">#${esc(id)}</span>`;
+    }
+
+    async function api(path) {
+        const res = await fetch(`${API_BASE_URL}/${path}/`, { headers: { "Accept": "application/json" } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+    }
+
+    async function load(endpoint, force = false) {
+        if (!force && cache[endpoint]) return cache[endpoint];
+        cache[endpoint] = await api(endpoint);
+        return cache[endpoint];
+    }
+
+    /* ========================================================
+       SECTION DEFINITIONS
+       Each column: label, value(row) -> HTML, and optional
+       "main" (card title on mobile) / "hideOnCard".
+    ======================================================== */
+
+    const SECTIONS = {
+        animals: {
+            title: "القطيع والحيوانات",
+            subtitle: "كل الأبقار والجاموس المسجّلة في المزرعة",
+            icon: "fa-cow",
+            searchKeys: ["Animal_ID", "Type", "Breed", "Health_Status"],
+            sort: (a, b) => a.Animal_ID - b.Animal_ID,
+            columns: [
+                { label: "رقم الحيوان", main: true, value: r => animalLabel(r.Animal_ID) },
+                { label: "النوع", value: r => esc(LABELS[r.Type] || r.Type) },
+                { label: "السلالة", value: r => esc(r.Breed) },
+                { label: "الحالة الصحية", value: r => badge(r.Health_Status) }
+            ]
+        },
+        milk: {
+            title: "إنتاج الحليب",
+            subtitle: "السجلات اليومية لإنتاج الحليب (صباحي ومسائي)",
+            icon: "fa-bottle-droplet",
+            searchKeys: ["Animal_ID", "Date"],
+            sort: (a, b) => String(b.Date).localeCompare(String(a.Date)) || a.Animal_ID - b.Animal_ID,
+            columns: [
+                { label: "التاريخ", main: true, value: r => esc(fmtDate(r.Date)) },
+                { label: "الحيوان", value: r => animalLabel(r.Animal_ID) },
+                { label: "صباحي (لتر)", value: r => fmtNum(r.Morning_Quantity) },
+                { label: "مسائي (لتر)", value: r => fmtNum(r.Evening_Quantity) },
+                { label: "الإجمالي", value: r => `<span class="font-bold">${fmtNum(Number(r.Morning_Quantity) + Number(r.Evening_Quantity))}</span>` },
+                { label: "نسبة الدهون", value: r => `${fmtNum(r.Fat_Percentage, 2)}%` }
+            ]
+        },
+        gestations: {
+            title: "الحمل والولادة",
+            subtitle: "مدة الحمل: 283 يوم للأبقار و315 يوم للجاموس",
+            icon: "fa-baby",
+            searchKeys: ["Animal_ID", "Status"],
+            sort: (a, b) => String(a.Expected_Calving_Date).localeCompare(String(b.Expected_Calving_Date)),
+            columns: [
+                { label: "الحيوان", main: true, value: r => animalLabel(r.Animal_ID) },
+                { label: "تاريخ التلقيح", value: r => esc(fmtDate(r.Mating_Date)) },
+                { label: "الولادة المتوقعة", value: r => `${esc(fmtDate(r.Expected_Calving_Date))} <span class="text-xs text-slate-400">(${esc(relDays(r.Expected_Calving_Date))})</span>` },
+                { label: "الحالة", value: r => badge(r.Status) }
+            ]
+        },
+        medical: {
+            title: "السجلات الطبية",
+            subtitle: "الأعراض والتشخيص والعلاج لكل حيوان",
+            icon: "fa-notes-medical",
+            searchKeys: ["Animal_ID", "Symptoms", "Diagnosis", "Treatment"],
+            sort: (a, b) => String(b.Date).localeCompare(String(a.Date)),
+            columns: [
+                { label: "التشخيص", main: true, value: r => `<span class="font-bold">${esc(r.Diagnosis || "—")}</span>` },
+                { label: "الحيوان", value: r => animalLabel(r.Animal_ID) },
+                { label: "الأعراض", value: r => esc(r.Symptoms || "—"), wide: true },
+                { label: "العلاج", value: r => esc(r.Treatment || "—"), wide: true },
+                { label: "التاريخ", value: r => esc(fmtDate(r.Date)) }
+            ]
+        },
+        vaccinations: {
+            title: "التطعيمات",
+            subtitle: "جدول التطعيمات القادمة والمتأخرة",
+            icon: "fa-syringe",
+            searchKeys: ["Animal_ID", "Vaccine_Name", "Status"],
+            sort: (a, b) => String(a.Scheduled_Date).localeCompare(String(b.Scheduled_Date)),
+            columns: [
+                { label: "اللقاح", main: true, value: r => `<span class="font-bold">${esc(r.Vaccine_Name)}</span>` },
+                { label: "الحيوان", value: r => animalLabel(r.Animal_ID) },
+                { label: "الموعد", value: r => `${esc(fmtDate(r.Scheduled_Date))} <span class="text-xs text-slate-400">(${esc(relDays(r.Scheduled_Date))})</span>` },
+                { label: "الحالة", value: r => badge(vaccinationStatus(r), BADGE_COLORS[vaccinationStatus(r)]) }
+            ]
+        },
+        inventory: {
+            title: "المخزون",
+            subtitle: "الأعلاف والأدوية واللقاحات مع حد التنبيه وتاريخ الصلاحية",
+            icon: "fa-boxes-stacked",
+            searchKeys: ["Item_Name", "Category"],
+            sort: (a, b) => String(a.Item_Name).localeCompare(String(b.Item_Name)),
+            columns: [
+                { label: "الصنف", main: true, value: r => `<span class="font-bold">${esc(r.Item_Name)}</span>` },
+                { label: "الفئة", value: r => esc(LABELS[r.Category] || r.Category) },
+                { label: "الكمية", value: r => `${fmtNum(r.Quantity, 0)} <span class="text-xs text-slate-400">/ حد ${fmtNum(r.Min_Quantity_Alert, 0)}</span>` },
+                { label: "الصلاحية", value: r => esc(fmtDate(r.Expiry_Date)) },
+                { label: "الحالة", value: r => inventoryBadge(r) }
+            ]
+        }
+    };
+
+    function vaccinationStatus(v) {
+        if (v.Status === "Scheduled" && daysFromToday(v.Scheduled_Date) < 0) return "Overdue";
+        return v.Status;
+    }
+
+    function inventoryBadge(item) {
+        const d = daysFromToday(item.Expiry_Date);
+        if (d !== null && d < 0) return badge("منتهي الصلاحية", "red");
+        if (Number(item.Quantity) <= Number(item.Min_Quantity_Alert)) return badge("مخزون منخفض", "amber");
+        if (d !== null && d <= 30) return badge("صلاحية قريبة", "amber");
+        return badge("متوفر", "green");
+    }
+
+    /* ========================================================
+       RENDER DATA SECTIONS (table on desktop, cards on mobile)
+    ======================================================== */
+
+    function skeleton(rows = 4) {
+        return `<div class="space-y-3">${Array.from({ length: rows }, () => '<div class="skeleton h-14"></div>').join("")}</div>`;
+    }
+
+    function errorBox(message, retry) {
+        return `
+            <div class="bg-white rounded-2xl border border-red-100 p-6 text-center">
+                <i class="fa-solid fa-triangle-exclamation text-3xl text-red-500"></i>
+                <p class="mt-3 font-bold">تعذّر تحميل البيانات</p>
+                <p class="text-xs text-slate-500 mt-1">${esc(message)}</p>
+                <button onclick="${retry}" class="mt-4 px-4 py-2 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brandhover">إعادة المحاولة</button>
+            </div>`;
+    }
+
+    async function renderSection(tab, force = false) {
+        const def = SECTIONS[tab];
+        const el = document.getElementById(`page-${tab}`);
+        if (!def || !el) return;
+
+        if (!el.dataset.ready) {
+            el.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+                    <div class="relative flex-1 sm:max-w-xs">
+                        <i class="fa-solid fa-magnifying-glass absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="search" placeholder="بحث..." oninput="filterSection('${tab}', this.value)"
+                               class="w-full bg-white border border-slate-200 rounded-xl pr-9 pl-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500/40 focus:border-green-500">
+                    </div>
+                    <span id="count-${tab}" class="text-xs text-slate-500 sm:mr-auto"></span>
+                </div>
+                <div id="body-${tab}"></div>`;
+            el.dataset.ready = "1";
+        }
+
+        const body = document.getElementById(`body-${tab}`);
+        body.innerHTML = skeleton();
+
+        try {
+            const rows = (await load(el.dataset.endpoint, force)).slice().sort(def.sort);
+            el._rows = rows;
+            drawRows(tab, rows);
+        } catch (error) {
+            console.error(error);
+            body.innerHTML = errorBox(error.message, `renderSection('${tab}', true)`);
+        }
+    }
+
+    function filterSection(tab, query) {
+        const el = document.getElementById(`page-${tab}`);
+        const def = SECTIONS[tab];
+        const q = query.trim().toLowerCase();
+        const rows = !q ? el._rows : el._rows.filter(r =>
+            def.searchKeys.some(k => {
+                const v = String(r[k] ?? "");
+                return v.toLowerCase().includes(q) || String(LABELS[v] || "").includes(q);
+            }));
+        drawRows(tab, rows);
+    }
+
+    function drawRows(tab, rows) {
+        const def = SECTIONS[tab];
+        const body = document.getElementById(`body-${tab}`);
+        document.getElementById(`count-${tab}`).textContent = `${fmtNum(rows.length, 0)} سجل`;
+
+        if (!rows.length) {
+            body.innerHTML = `
+                <div class="bg-white rounded-2xl border border-slate-100 p-10 text-center">
+                    <i class="fa-solid ${def.icon} text-4xl text-slate-300"></i>
+                    <p class="mt-3 text-sm text-slate-500">لا توجد بيانات</p>
+                </div>`;
+            return;
+        }
+
+        const main = def.columns.find(c => c.main);
+        const rest = def.columns.filter(c => !c.main);
+
+        const table = `
+            <div class="hidden md:block bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-slate-50 text-slate-500 text-xs">
+                            <tr>${def.columns.map(c => `<th class="text-right font-semibold px-4 py-3 whitespace-nowrap">${c.label}</th>`).join("")}</tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${rows.map(r => `<tr class="hover:bg-slate-50/60">${def.columns.map(c =>
+                                `<td class="px-4 py-3 align-top ${c.wide ? "min-w-[14rem]" : "whitespace-nowrap"}">${c.value(r)}</td>`).join("")}</tr>`).join("")}
+                        </tbody>
+                    </table>
+                </div>
+            </div>`;
+
+        const cards = `
+            <div class="md:hidden space-y-3">
+                ${rows.map(r => `
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+                        <div class="text-sm mb-3">${main.value(r)}</div>
+                        <dl class="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                            ${rest.map(c => `
+                                <div class="${c.wide ? "col-span-2" : ""} min-w-0">
+                                    <dt class="text-[11px] text-slate-400">${c.label}</dt>
+                                    <dd class="text-slate-700 break-words">${c.value(r)}</dd>
+                                </div>`).join("")}
+                        </dl>
+                    </div>`).join("")}
+            </div>`;
+
+        body.innerHTML = table + cards;
+    }
+
+    /* ========================================================
+       DASHBOARD
+    ======================================================== */
+
+    async function renderDashboard(force = false) {
+        const alertsList = document.getElementById("alerts-list");
+        alertsList.innerHTML = `<li class="p-4">${skeleton(3)}</li>`;
+
+        try {
+            const [animals, milk, vaccinations, inventory, gestations] = await Promise.all(
+                ["animals", "milk", "vaccinations", "inventory", "gestations"].map(e => load(e, force)));
+
+            // Animals
+            const cows = animals.filter(a => a.Type === "Cow").length;
+            document.getElementById("stat-animals").textContent = fmtNum(animals.length, 0);
+            document.getElementById("stat-animals-sub").textContent =
+                `${fmtNum(cows, 0)} بقرة · ${fmtNum(animals.length - cows, 0)} جاموسة`;
+
+            // Milk: total per day
+            const perDay = {};
+            milk.forEach(m => {
+                const day = String(m.Date).slice(0, 10);
+                perDay[day] = (perDay[day] || 0) + Number(m.Morning_Quantity) + Number(m.Evening_Quantity);
+            });
+            const days = Object.keys(perDay).sort();
+            const lastDay = days[days.length - 1];
+            document.getElementById("stat-milk").textContent = lastDay ? fmtNum(perDay[lastDay], 0) : "0";
+            document.getElementById("stat-milk-sub").textContent = lastDay ? fmtDate(lastDay) : "لا توجد سجلات";
+            drawMilkChart(days.slice(-7), perDay);
+
+            // Vaccinations
+            const upcoming = vaccinations.filter(v => v.Status === "Scheduled" && daysFromToday(v.Scheduled_Date) >= 0);
+            const overdue = vaccinations.filter(v => vaccinationStatus(v) === "Overdue");
+            document.getElementById("stat-vaccinations").textContent = fmtNum(upcoming.length, 0);
+            document.getElementById("stat-vaccinations-sub").textContent = `${fmtNum(overdue.length, 0)} متأخر`;
+
+            // Inventory
+            const low = inventory.filter(i => Number(i.Quantity) <= Number(i.Min_Quantity_Alert));
+            document.getElementById("stat-inventory").textContent = fmtNum(inventory.length, 0);
+            document.getElementById("stat-inventory-sub").textContent = `${fmtNum(low.length, 0)} منخفض`;
+
+            renderAlerts({ milk, vaccinations: overdue, inventory, gestations });
+        } catch (error) {
+            console.error(error);
+            alertsList.innerHTML = `<li>${errorBox(error.message, "renderDashboard(true)")}</li>`;
+        }
+    }
+
+    function drawMilkChart(days, perDay) {
+        const chart = document.getElementById("milk-chart");
+        if (!days.length) {
+            chart.innerHTML = '<p class="w-full text-center text-sm text-slate-400 self-center">لا توجد بيانات</p>';
+            return;
+        }
+        const max = Math.max(...days.map(d => perDay[d]));
+        chart.innerHTML = days.map(d => {
+            const h = Math.max(6, Math.round(perDay[d] / max * 100));
+            const label = new Date(d + "T00:00:00").toLocaleDateString("ar-EG", { day: "numeric", month: "numeric" });
+            return `
+                <div class="flex-1 h-full flex flex-col items-center justify-end gap-1 min-w-0" title="${esc(fmtDate(d))}: ${fmtNum(perDay[d])} لتر">
+                    <span class="text-[10px] text-slate-500">${fmtNum(perDay[d], 0)}</span>
+                    <div class="w-full max-w-[2.5rem] rounded-t-lg bg-green-500/80 hover:bg-green-600 transition" style="height:${h}%"></div>
+                    <span class="text-[10px] text-slate-400 whitespace-nowrap">${label}</span>
+                </div>`;
+        }).join("");
+    }
+
+    function renderAlerts({ milk, vaccinations, inventory, gestations }) {
+        const alerts = [];
+
+        // Milk drop >= 20%: last day vs average of the previous days (per animal)
+        const byAnimal = {};
+        milk.forEach(m => {
+            (byAnimal[m.Animal_ID] = byAnimal[m.Animal_ID] || []).push(m);
+        });
+        Object.entries(byAnimal).forEach(([id, recs]) => {
+            recs.sort((a, b) => String(a.Date).localeCompare(String(b.Date)));
+            if (recs.length < 4) return;
+            const total = r => Number(r.Morning_Quantity) + Number(r.Evening_Quantity);
+            const last = total(recs[recs.length - 1]);
+            const prev = recs.slice(-8, -1).map(total);
+            const avg = prev.reduce((s, v) => s + v, 0) / prev.length;
+            const drop = (avg - last) / avg * 100;
+            if (drop >= 20) {
+                alerts.push({ level: "red", icon: "fa-arrow-trend-down", tab: "milk",
+                    text: `انخفاض إنتاج الحليب للحيوان #${id} بنسبة ${fmtNum(drop, 0)}%`,
+                    sub: `${fmtNum(last)} لتر مقابل متوسط ${fmtNum(avg)} لتر` });
+            }
+        });
+
+        gestations.forEach(g => {
+            const d = daysFromToday(g.Expected_Calving_Date);
+            if (d !== null && d >= 0 && d <= 14) {
+                alerts.push({ level: "amber", icon: "fa-baby", tab: "gestations",
+                    text: `ولادة متوقعة للحيوان #${g.Animal_ID} ${relDays(g.Expected_Calving_Date)}`,
+                    sub: fmtDate(g.Expected_Calving_Date) });
+            }
+        });
+
+        vaccinations.forEach(v => {
+            alerts.push({ level: "red", icon: "fa-syringe", tab: "vaccinations",
+                text: `تطعيم متأخر: ${v.Vaccine_Name} للحيوان #${v.Animal_ID}`,
+                sub: `كان موعده ${fmtDate(v.Scheduled_Date)}` });
+        });
+
+        inventory.forEach(i => {
+            const d = daysFromToday(i.Expiry_Date);
+            if (d !== null && d < 0) {
+                alerts.push({ level: "red", icon: "fa-ban", tab: "inventory",
+                    text: `${i.Item_Name} منتهي الصلاحية`, sub: fmtDate(i.Expiry_Date) });
+            } else if (d !== null && d <= 30) {
+                alerts.push({ level: "amber", icon: "fa-hourglass-half", tab: "inventory",
+                    text: `${i.Item_Name} تنتهي صلاحيته ${relDays(i.Expiry_Date)}`, sub: fmtDate(i.Expiry_Date) });
+            }
+            if (Number(i.Quantity) <= Number(i.Min_Quantity_Alert)) {
+                alerts.push({ level: "amber", icon: "fa-box-open", tab: "inventory",
+                    text: `مخزون منخفض: ${i.Item_Name}`,
+                    sub: `المتاح ${fmtNum(i.Quantity, 0)} — الحد الأدنى ${fmtNum(i.Min_Quantity_Alert, 0)}` });
+            }
+        });
+
+        alerts.sort((a, b) => (a.level === "red" ? 0 : 1) - (b.level === "red" ? 0 : 1));
+        document.getElementById("alerts-count").textContent = fmtNum(alerts.length, 0);
+
+        const colors = { red: "bg-red-50 text-red-600", amber: "bg-amber-50 text-amber-600" };
+        document.getElementById("alerts-list").innerHTML = alerts.length
+            ? alerts.map(a => `
+                <li>
+                    <button onclick="switchTab('${a.tab}')" class="w-full text-right flex items-center gap-3 px-4 sm:px-5 py-3 hover:bg-slate-50 transition">
+                        <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${colors[a.level]}">
+                            <i class="fa-solid ${a.icon} text-sm"></i>
+                        </span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-sm font-semibold text-slate-700">${esc(a.text)}</span>
+                            <span class="block text-xs text-slate-400 mt-0.5">${esc(a.sub)}</span>
+                        </span>
+                        <i class="fa-solid fa-chevron-left text-xs text-slate-300"></i>
+                    </button>
+                </li>`).join("")
+            : '<li class="p-8 text-center text-sm text-slate-400"><i class="fa-solid fa-circle-check text-green-500 text-2xl mb-2 block"></i>لا توجد تنبيهات</li>';
+    }
+
     /* ========================================================
        SERVER HEALTH CHECK
     ======================================================== */
 
     async function checkServerStatus() {
-        if (!serverStatus) {
-            return;
-        }
+        if (!serverStatus) return;
 
         serverStatus.className = "flex items-center gap-1.5 text-amber-600 font-bold";
-        serverStatus.innerHTML = `
-            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-            جاري الفحص...
-        `;
+        serverStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> جاري الفحص...`;
 
         try {
-            const response = await fetch(`${API_BASE_URL}/health`, {
-                method: "GET",
-                headers: { "Accept": "application/json" }
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
-            }
-
+            const response = await fetch(`${API_BASE_URL}/health`, { headers: { "Accept": "application/json" } });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const data = await response.json();
-
-            if (data.status !== "ok") {
-                throw new Error("Invalid server response");
-            }
+            if (data.status !== "ok") throw new Error("Invalid server response");
 
             serverStatus.className = "flex items-center gap-1.5 text-green-600 font-bold";
-            serverStatus.innerHTML = `
-                <span class="w-2 h-2 rounded-full bg-green-500"></span>
-                السيرفر يعمل
-            `;
-
-            console.log("RanchMind API:", data);
-
+            serverStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-green-500"></span> السيرفر يعمل`;
         } catch (error) {
             console.error("Server check failed:", error);
-
             serverStatus.className = "flex items-center gap-1.5 text-red-600 font-bold";
-            serverStatus.innerHTML = `
-                <span class="w-2 h-2 rounded-full bg-red-500"></span>
-                السيرفر غير متصل
-            `;
+            serverStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span> السيرفر غير متصل`;
         }
     }
 
@@ -490,7 +800,6 @@
 
     function initializeGoogleLogin() {
         if (!window.google || !window.google.accounts || !window.google.accounts.id) {
-            console.warn("Google Identity Services لم يتم تحميلها بعد.");
             setTimeout(initializeGoogleLogin, 1000);
             return;
         }
@@ -502,26 +811,18 @@
         });
 
         const container = document.getElementById("google-btn-container");
-
-        if (!container) {
-            return;
-        }
+        if (!container) return;
 
         container.innerHTML = "";
-
         google.accounts.id.renderButton(container, {
             theme: "outline",
             size: "large",
             text: "signin_with",
             shape: "rectangular",
-            width: 300,
+            width: Math.min(300, container.clientWidth || 300),
             locale: "ar"
         });
     }
-
-    /* ========================================================
-       GOOGLE RESPONSE
-    ======================================================== */
 
     async function handleGoogleCredentialResponse(response) {
         if (!response || !response.credential) {
@@ -534,177 +835,115 @@
         try {
             const apiResponse = await fetch(`${API_BASE_URL}/auth/google`, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Accept": "application/json"
-                },
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
                 body: JSON.stringify({ credential: response.credential })
             });
 
             const data = await apiResponse.json();
-
-            if (!apiResponse.ok) {
-                throw new Error(data.detail || "فشل تسجيل الدخول");
-            }
-
-            console.log("Logged in user:", data);
+            if (!apiResponse.ok) throw new Error(data.detail || "فشل تسجيل الدخول");
 
             localStorage.setItem("ranchmind_user", JSON.stringify(data));
-
             showApplication(data);
-
         } catch (error) {
             console.error("Google login error:", error);
             showLoginStatus("فشل تسجيل الدخول: " + error.message, true);
         }
     }
 
-    /* ========================================================
-       LOGIN STATUS
-    ======================================================== */
-
     function showLoginStatus(message, isError) {
-        if (!loginStatus) {
-            return;
-        }
-
-        loginStatus.classList.remove("hidden");
+        if (!loginStatus) return;
         loginStatus.className = isError ? "text-xs text-red-600" : "text-xs text-slate-500";
         loginStatus.textContent = message;
     }
 
     /* ========================================================
-       SHOW APP
+       APP / NAVIGATION
     ======================================================== */
 
     function showApplication(user) {
         loginScreen.classList.add("hidden");
         appShell.classList.remove("hidden");
 
-        const userName = document.getElementById("user-name");
-        const userRole = document.getElementById("user-role");
-        const userAvatar = document.getElementById("user-avatar");
-
-        if (userName) {
-            userName.textContent = user.Name || user.Username || "المستخدم";
-        }
-
-        if (userRole) {
-            userRole.textContent = user.Role || "Worker";
-        }
-
-        if (userAvatar) {
-            userAvatar.textContent = (user.Name || user.Username || "R").charAt(0).toUpperCase();
-        }
+        document.getElementById("user-name").textContent = user.Name || user.Username || "المستخدم";
+        document.getElementById("user-role").textContent = user.Role || "Worker";
+        document.getElementById("user-avatar").textContent = (user.Name || user.Username || "R").charAt(0).toUpperCase();
 
         switchTab("dashboard");
     }
 
-    /* ========================================================
-       SWITCH TABS
-    ======================================================== */
-
-    function switchTab(tabName) {
-        document.querySelectorAll(".page-section").forEach(section => {
-            section.classList.add("hidden");
-        });
-
-        const selectedPage = document.getElementById(`page-${tabName}`);
-
-        if (selectedPage) {
-            selectedPage.classList.remove("hidden");
-        }
-
-        document.querySelectorAll(".nav-btn").forEach(button => {
-            button.classList.remove("sidebar-active");
-        });
-
-        const selectedButton = document.querySelector(`.nav-btn[data-tab="${tabName}"]`);
-
-        if (selectedButton) {
-            selectedButton.classList.add("sidebar-active");
-        }
-
-        const titles = {
-            dashboard: "لوحة التحكم",
-            animals: "القطيع والحيوانات",
-            milk: "إنتاج الحليب",
-            medical: "السجلات الطبية",
-            vaccinations: "التطعيمات",
-            inventory: "المخزون"
-        };
-
-        const pageTitle = document.getElementById("page-title");
-
-        if (pageTitle) {
-            pageTitle.textContent = titles[tabName] || "RanchMind";
-        }
+    function openSidebar() {
+        document.getElementById("sidebar").classList.add("open");
+        document.getElementById("sidebar-backdrop").classList.remove("hidden");
+        document.body.classList.add("overflow-hidden");
     }
 
-    /* ========================================================
-       LOGOUT
-    ======================================================== */
+    function closeSidebar() {
+        document.getElementById("sidebar").classList.remove("open");
+        document.getElementById("sidebar-backdrop").classList.add("hidden");
+        document.body.classList.remove("overflow-hidden");
+    }
+
+    function switchTab(tabName) {
+        currentTab = tabName;
+
+        document.querySelectorAll(".page-section").forEach(s => s.classList.add("hidden"));
+        document.getElementById(`page-${tabName}`)?.classList.remove("hidden");
+
+        document.querySelectorAll(".nav-btn").forEach(b =>
+            b.classList.toggle("sidebar-active", b.dataset.tab === tabName));
+
+        const def = SECTIONS[tabName];
+        document.getElementById("page-title").textContent = def ? def.title : "لوحة التحكم";
+        document.getElementById("page-subtitle").textContent = def ? def.subtitle : "نظرة عامة على بيانات المزرعة";
+
+        closeSidebar();
+        document.querySelector("main").scrollTop = 0;
+
+        if (tabName === "dashboard") renderDashboard();
+        else renderSection(tabName);
+    }
+
+    async function refreshCurrent() {
+        const icon = document.getElementById("refresh-icon");
+        icon.classList.add("fa-spin");
+        Object.keys(cache).forEach(k => delete cache[k]);
+        try {
+            if (currentTab === "dashboard") await renderDashboard(true);
+            else await renderSection(currentTab, true);
+        } finally {
+            icon.classList.remove("fa-spin");
+        }
+    }
 
     function logout() {
         localStorage.removeItem("ranchmind_user");
-
         appShell.classList.add("hidden");
         loginScreen.classList.remove("hidden");
-
-        if (loginStatus) {
-            loginStatus.classList.add("hidden");
-        }
-
+        loginStatus?.classList.add("hidden");
         checkServerStatus();
     }
 
-    /* ========================================================
-       CURRENT DATE
-    ======================================================== */
-
     function updateDate() {
-        const dateElement = document.getElementById("current-date");
-
-        if (!dateElement) {
-            return;
-        }
-
-        const now = new Date();
-
-        dateElement.textContent = now.toLocaleDateString("ar-EG", {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric"
+        const el = document.getElementById("current-date");
+        if (!el) return;
+        el.textContent = new Date().toLocaleDateString("ar-EG", {
+            weekday: "long", year: "numeric", month: "long", day: "numeric"
         });
     }
 
-    /* ========================================================
-       RESTORE LOGIN
-    ======================================================== */
-
     function restoreLogin() {
-        const savedUser = localStorage.getItem("ranchmind_user");
-
-        if (!savedUser) {
-            return;
-        }
-
+        const saved = localStorage.getItem("ranchmind_user");
+        if (!saved) return;
         try {
-            const user = JSON.parse(savedUser);
-
-            if (user && user.User_ID) {
-                showApplication(user);
-            }
+            const user = JSON.parse(saved);
+            if (user && user.User_ID) showApplication(user);
         } catch (error) {
-            console.error("Saved user error:", error);
             localStorage.removeItem("ranchmind_user");
         }
     }
 
-    /* ========================================================
-       START APPLICATION
-    ======================================================== */
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeSidebar(); });
+    window.matchMedia("(min-width: 1024px)").addEventListener("change", e => { if (e.matches) closeSidebar(); });
 
     document.addEventListener("DOMContentLoaded", function () {
         checkServerStatus();
